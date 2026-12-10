@@ -1,0 +1,6 @@
+{
+  "name": "ZPG - Zentrix Payment Gateway",
+  "description": "Mobile-first UPI payment gateway dashboard for managing PayLinks, API keys, FamApp Connect cashier settings, transaction history, and merchant subscriptions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

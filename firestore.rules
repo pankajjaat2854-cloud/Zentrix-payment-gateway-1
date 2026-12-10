@@ -1,0 +1,266 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlan(planId) {
+      return planId in ['free', 'starter', 'plus', 'pro', 'unlimited'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['App', 'Website', 'Telegram Bot'];
+    }
+
+    function isValidTxStatus(status) {
+      return status in ['pending', 'success', 'failed'];
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'gmail', 'category', 'planId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'gmail', 'category', 'avatarDataUrl', 'planId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.gmail is string && data.gmail.size() >= 3 && data.gmail.size() <= 160
+        && isValidCategory(data.category)
+        && isValidPlan(data.planId)
+        && (!('avatarDataUrl' in data) || data.avatarDataUrl == null || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 40000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApiKeySet(data, userId) {
+      return data.keys().hasAll(['userId', 'liveKey', 'testKey', 'webhookSecret', 'webhookUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'liveKey', 'testKey', 'webhookSecret', 'webhookUrl', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId.size() <= 128
+        && data.liveKey is string && data.liveKey.size() >= 12 && data.liveKey.size() <= 128
+        && data.testKey is string && data.testKey.size() >= 12 && data.testKey.size() <= 128
+        && data.webhookSecret is string && data.webhookSecret.size() >= 12 && data.webhookSecret.size() <= 128
+        && data.webhookUrl is string && data.webhookUrl.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscription(data, userId) {
+      return data.keys().hasAll(['userId', 'planId', 'priceInr', 'chargeRate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'planId', 'priceInr', 'chargeRate', 'status', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId.size() <= 128
+        && isValidPlan(data.planId)
+        && data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 149
+        && data.chargeRate is number && data.chargeRate >= 0 && data.chargeRate <= 0.02
+        && data.status == 'active'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayLink(data, paylinkId) {
+      return data.keys().hasAll(['id', 'userId', 'orderId', 'amountInr', 'customerMobile', 'remark', 'url', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'orderId', 'amountInr', 'customerMobile', 'remark', 'url', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == paylinkId && data.id.size() <= 128
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 40
+        && data.amountInr is number && data.amountInr >= 1 && data.amountInr <= 1000000
+        && data.customerMobile is string && data.customerMobile.matches('^[6-9][0-9]{9}$')
+        && data.remark is string && data.remark.size() >= 2 && data.remark.size() <= 140
+        && data.url is string && data.url.size() >= 10 && data.url.size() <= 200
+        && isValidTxStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll(['id', 'userId', 'orderId', 'amountInr', 'chargeInr', 'customerMobile', 'remark', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'orderId', 'amountInr', 'chargeInr', 'customerMobile', 'remark', 'status', 'utr', 'payLinkId', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == txId && data.id.size() <= 128
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 40
+        && data.amountInr is number && data.amountInr >= 1 && data.amountInr <= 1000000
+        && data.chargeInr is number && data.chargeInr >= 0 && data.chargeInr <= 50000
+        && data.customerMobile is string && data.customerMobile.matches('^[6-9][0-9]{9}$')
+        && data.remark is string && data.remark.size() >= 2 && data.remark.size() <= 140
+        && isValidTxStatus(data.status)
+        && (!('utr' in data) || data.utr == null || (data.utr is string && data.utr.size() <= 32))
+        && (!('payLinkId' in data) || data.payLinkId == null || (data.payLinkId is string && data.payLinkId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveLog(data, logId) {
+      return data.keys().hasAll(['id', 'userId', 'orderId', 'event', 'amountInr', 'message', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'orderId', 'event', 'amountInr', 'message', 'createdAt'])
+        && data.id is string && data.id == logId && data.id.size() <= 128
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 40
+        && data.event in ['CREATED', 'UPI_INTENT_OPENED', 'SUCCESS', 'PENDING', 'FAILED']
+        && data.amountInr is number && data.amountInr >= 0 && data.amountInr <= 1000000
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().planId == 'free'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'gmail', 'category', 'avatarDataUrl', 'planId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /apiKeys/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidApiKeySet(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidApiKeySet(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['liveKey', 'testKey', 'webhookUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /subscriptions/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidSubscription(incoming(), userId)
+        && incoming().planId == 'free'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidSubscription(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['planId', 'priceInr', 'chargeRate', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /paylinks/{paylinkId} {
+      allow get: if isValidId(paylinkId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(paylinkId)
+        && isSignedIn()
+        && isValidPayLink(incoming(), paylinkId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(paylinkId)
+        && isSignedIn()
+        && isValidPayLink(incoming(), paylinkId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().userId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(txId)
+        && isSignedIn()
+        && isValidTransaction(incoming(), txId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(txId)
+        && isSignedIn()
+        && isValidTransaction(incoming(), txId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().userId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'chargeInr', 'utr', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /liveLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId)
+        && isSignedIn()
+        && isValidLiveLog(incoming(), logId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

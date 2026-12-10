@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated merchant profile document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "gmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["App", "Website", "Telegram Bot"]
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "maxLength": 40000
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["free", "starter", "plus", "pro", "unlimited"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "gmail", "category", "planId", "createdAt", "updatedAt"]
+    },
+    "ApiKeySet": {
+      "title": "ApiKeySet",
+      "description": "Merchant Live/Test API keys and webhook configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "liveKey": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+        },
+        "testKey": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+        },
+        "webhookSecret": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+        },
+        "webhookUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "liveKey", "testKey", "webhookSecret", "webhookUrl", "createdAt", "updatedAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Merchant active subscription plan and fee tier.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["free", "starter", "plus", "pro", "unlimited"]
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "chargeRate": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "planId", "priceInr", "chargeRate", "status", "createdAt", "updatedAt"]
+    },
+    "PayLink": {
+      "title": "PayLink",
+      "description": "UPI payment link created by a merchant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "customerMobile": {
+          "type": "string",
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "remark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "url": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "success", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "orderId", "amountInr", "customerMobile", "remark", "url", "status", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "UPI payment transaction ledger item belonging to a merchant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "chargeInr": {
+          "type": "number"
+        },
+        "customerMobile": {
+          "type": "string",
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "remark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "success", "failed"]
+        },
+        "utr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "payLinkId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "orderId", "amountInr", "chargeInr", "customerMobile", "remark", "status", "createdAt", "updatedAt"]
+    },
+    "LiveLog": {
+      "title": "LiveLog",
+      "description": "Immutable event log entry for PayLink and UPI status changes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "event": {
+          "type": "string",
+          "enum": ["CREATED", "UPI_INTENT_OPENED", "SUCCESS", "PENDING", "FAILED"]
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "orderId", "event", "amountInr", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Merchant profile documents owned strictly by userId."
+    },
+    "/apiKeys/{userId}": {
+      "schema": { "$ref": "#/entities/ApiKeySet" },
+      "description": "Merchant Live/Test API credentials owned strictly by userId."
+    },
+    "/subscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Merchant active subscription plan owned strictly by userId."
+    },
+    "/paylinks/{paylinkId}": {
+      "schema": { "$ref": "#/entities/PayLink" },
+      "description": "PayLinks created by merchants, scoped by userId."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "UPI payment transactions scoped by userId."
+    },
+    "/liveLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LiveLog" },
+      "description": "Immutable live log entries scoped by userId."
+    }
+  }
+}
